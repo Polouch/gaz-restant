@@ -133,7 +133,7 @@
     <div class="progress-bar" id="progress"></div>
   </div>
 
-  <div class="result autonomie" id="resAuto" style="display:none;"></div>
+  <div class="result autonomie" id="resAuto"></div>
 </main>
 
 <footer>
@@ -182,16 +182,17 @@ function calculer() {
   const restant = clamped - b.vide;
   const pct = (restant / b.gaz) * 100;
   const conso = b.gaz - restant;
-  const autonomie = restant / 0.3; // brûleur simple, indicatif
-
+  const autonomiePlageGaz = restant / 0.3;        // plaque de gaz classique (~0.3 kg/h)
+  const autonomieFourPizza = restant / 0.15;      // four à pizza Grillmeister XL (~0.15 kg/h)
+ 
   document.getElementById("resGaz").textContent = "Gaz restant : " + restant.toFixed(2) + " kg";
   document.getElementById("resPct").textContent = "Remplissage : " + pct.toFixed(1) + " %";
   document.getElementById("resConso").textContent = "Gaz consommé : " + conso.toFixed(2) + " kg";
   document.getElementById("progress").style.width = pct.toFixed(1) + "%";
 
-  const autoEl = document.getElementById("resAuto");
-  autoEl.style.display = "block";
-  autoEl.textContent = "Autonomie estimée (plaque gaz) : ~" + Math.round(autonomie) + " h";
+  const resAuto = document.getElementById("resAuto");
+  resAuto.style.display = "block";
+  resAuto.innerHTML = "Plaque gaz : ~" + Math.round(autonomiePlageGaz) + " h<br/>Four pizza Grillmeister XL : ~" + Math.round(autonomieFourPizza) + " h";
 
   info.innerHTML = "<b>" + b.name + "</b><br>À vide : " + b.vide.toFixed(1) + " kg &nbsp;|&nbsp; Gaz : " + b.gaz.toFixed(1) + " kg &nbsp;|&nbsp; Plein : " + plein.toFixed(1) + " kg";
 }
