@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gaz Restant</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B5E6F">
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f5f7f9;
+    color: #1f2937;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: #0B5E6F;
+    color: white;
+    padding: 16px;
+    text-align: center;
+  }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p { margin: 4px 0 0; opacity: 0.9; font-size: 0.9rem; }
+  main { padding: 16px; max-width: 500px; margin: 0 auto; }
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
+  select, input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 1rem;
+    margin-bottom: 12px;
+    background: white;
+  }
+  button {
+    width: 100%;
+    padding: 14px;
+    background: #0B5E6F;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  button:active { background: #084656; }
+  .result { font-size: 1.25rem; font-weight: 700; color: #0B5E6F; margin: 8px 0; }
+  .muted { color: #6b7280; font-size: 0.9rem; margin: 4px 0; }
+  .progress-bg {
+    background: #e5e7eb;
+    height: 10px;
+    border-radius: 5px;
+    margin: 12px 0;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: #2e7d32;
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+  .warning {
+    color: #b3261e;
+    font-size: 0.85rem;
+    margin-top: 8px;
+    display: none;
+  }
+  .info-box {
+    background: #e8f4f6;
+    border-left: 4px solid #0B5E6F;
+    padding: 12px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.9rem;
+    margin-top: 12px;
+  }
+  footer {
+    text-align: center;
+    padding: 24px 16px;
+    font-size: 0.8rem;
+    color: #6b7280;
+    line-height: 1.5;
+  }
+  .autonomie { color: #2e7d32; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🫗 Gaz Restant</h1>
+  <p>Calculez le gaz restant dans votre bouteille</p>
+</header>
+
+<main>
+  <div class="card">
+    <label>Type de bouteille (normes France)</label>
+    <select id="bottle">
+      <option value="butane13">Butane 13 kg (bouteille bleue)</option>
+      <option value="butane55">Butane 5,5 kg</option>
+      <option value="propane13">Propane 13 kg (bouteille rouge)</option>
+      <option value="propane35">Propane 35 kg</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <label>Poids actuel mesuré sur la balance (kg)</label>
+    <input type="number" step="0.1" id="poids" placeholder="Ex: 18.5">
+  </div>
+
+  <button onclick="calculer()">Calculer le gaz restant</button>
+
+  <div class="warning" id="warn"></div>
+
+  <div class="info-box" id="info"></div>
+
+  <div class="result" id="resGaz">Gaz restant : -- kg</div>
+  <div class="result" id="resPct">Remplissage : -- %</div>
+  <div class="muted" id="resConso">Gaz consommé : -- kg</div>
+
+  <div class="progress-bg">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <div class="result autonomie" id="resAuto" style="display:none;"></div>
+</main>
+
+<footer>
+  Conseil : posez la bouteille sur une balance de cuisine ou un pèse-personne.<br>
+  Valeurs standards françaises (Butagaz, Antargaz, Primagaz, Vitogaz…).<br>
+  Peut varier légèrement selon la marque et le modèle.
+</footer>
+
+<script>
+const BOTTLES = {
+  butane13:  { name: "Butane 13 kg",   vide: 10.0, gaz: 13.0 },
+  butane55:  { name: "Butane 5,5 kg",  vide: 4.0,  gaz: 5.5 },
+  propane13: { name: "Propane 13 kg",  vide: 10.5, gaz: 13.0 },
+  propane35: { name: "Propane 35 kg",  vide: 25.0, gaz: 35.0 }
+};
+
+function calculer() {
+  const sel = document.getElementById("bottle");
+  const b = BOTTLES[sel.value];
+  const poids = parseFloat(document.getElementById("poids").value);
+  const warn = document.getElementById("warn");
+  const info = document.getElementById("info");
+
+  if (!poids || poids <= 0) {
+    warn.textContent = "Veuillez entrer un poids valide.";
+    warn.style.display = "block";
+    clearRes();
+    return;
+  }
+
+  const plein = b.vide + b.gaz;
+  const clamped = Math.min(Math.max(poids, b.vide), plein);
+
+  if (poids < b.vide) {
+    warn.textContent = "Le poids est inférieur à la tare (" + b.vide + " kg). Vérifiez la mesure.";
+    warn.style.display = "block";
+  } else if (poids > plein) {
+    warn.textContent = "Le poids dépasse le poids plein (" + plein.toFixed(1) + " kg). Vérifiez la mesure.";
+    warn.style.display = "block";
+  } else {
+    warn.style.display = "none";
+  }
+
+  const restant = clamped - b.vide;
+  const pct = (restant / b.gaz) * 100;
+  const conso = b.gaz - restant;
+  const autonomie = restant / 0.3; // brûleur simple, indicatif
+
+  document.getElementById("resGaz").textContent = "Gaz restant : " + restant.toFixed(2) + " kg";
+  document.getElementById("resPct").textContent = "Remplissage : " + pct.toFixed(1) + " %";
+  document.getElementById("resConso").textContent = "Gaz consommé : " + conso.toFixed(2) + " kg";
+  document.getElementById("progress").style.width = pct.toFixed(1) + "%";
+
+  const autoEl = document.getElementById("resAuto");
+  autoEl.style.display = "block";
+  autoEl.textContent = "Autonomie estimée (plaque gaz) : ~" + Math.round(autonomie) + " h";
+
+  info.innerHTML = "<b>" + b.name + "</b><br>À vide : " + b.vide.toFixed(1) + " kg &nbsp;|&nbsp; Gaz : " + b.gaz.toFixed(1) + " kg &nbsp;|&nbsp; Plein : " + plein.toFixed(1) + " kg";
+}
+
+function clearRes() {
+  document.getElementById("resGaz").textContent = "Gaz restant : -- kg";
+  document.getElementById("resPct").textContent = "Remplissage : -- %";
+  document.getElementById("resConso").textContent = "Gaz consommé : -- kg";
+  document.getElementById("progress").style.width = "0%";
+  document.getElementById("resAuto").style.display = "none";
+  document.getElementById("info").innerHTML = "";
+}
+
+document.getElementById("poids").addEventListener("input", calculer);
+document.getElementById("bottle").addEventListener("change", calculer);
+</script>
+
+</body>
+</html>
