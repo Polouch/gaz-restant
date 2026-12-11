@@ -183,7 +183,7 @@ function calculer() {
   const pct = (restant / b.gaz) * 100;
   const conso = b.gaz - restant;
   const autonomiePlageGaz = restant / 0.3;        // plaque de gaz classique (~0.3 kg/h)
-  const autonomieFourPizza = restant / 0.15;      // four à pizza Grillmeister XL (~0.15 kg/h)
+  const autonomieFourPizza = restant / 0.582;      // four à pizza Grillmeister XL (~0.582 kg/h)
  
   document.getElementById("resGaz").textContent = "Gaz restant : " + restant.toFixed(2) + " kg";
   document.getElementById("resPct").textContent = "Remplissage : " + pct.toFixed(1) + " %";
