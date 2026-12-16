@@ -254,7 +254,7 @@
 <main>
   <div class="card">
     <label>Type de bouteille (normes France)</label>
-    <select id="bottle">
+    <select id="bottle" autocomplete="off">
       <option value="butane13">Butane 13 kg (bouteille bleue)</option>
       <option value="butane55">Butane 5,5 kg</option>
       <option value="propane13">Propane 13 kg (bouteille rouge)</option>
@@ -505,11 +505,41 @@ function clearRes() {
   document.getElementById("info").innerHTML = "";
 }
 
+const CLE_BOUTEILLE = "gaz-restant-bouteille";
+
+function chargerBouteille() {
+  try {
+    const valeur = localStorage.getItem(CLE_BOUTEILLE);
+    const select = document.getElementById("bottle");
+    if (valeur && Array.from(select.options).some(o => o.value === valeur)) {
+      select.value = valeur;
+    }
+  } catch (e) {
+    // localStorage indisponible : on garde la valeur par défaut
+  }
+}
+
+function sauvegarderBouteille() {
+  try {
+    localStorage.setItem(CLE_BOUTEILLE, document.getElementById("bottle").value);
+  } catch (e) {
+    // localStorage indisponible : la sélection reste en mémoire
+  }
+}
+
 // Initialiser au chargement
-document.addEventListener("DOMContentLoaded", chargerEquipements);
+document.addEventListener("DOMContentLoaded", function () {
+  chargerEquipements();
+  chargerBouteille();
+  const poids = parseFloat(document.getElementById("poids").value);
+  if (poids > 0) calculer();
+});
 
 document.getElementById("poids").addEventListener("input", calculer);
-document.getElementById("bottle").addEventListener("change", calculer);
+document.getElementById("bottle").addEventListener("change", function () {
+  sauvegarderBouteille();
+  calculer();
+});
 </script>
 
 </body>
