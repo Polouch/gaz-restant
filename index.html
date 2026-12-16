@@ -19,11 +19,38 @@
   header {
     background: #0B5E6F;
     color: white;
-    padding: 16px;
+    padding: 16px 56px;
     text-align: center;
+    position: relative;
   }
   header h1 { margin: 0; font-size: 1.5rem; }
   header p { margin: 4px 0 0; opacity: 0.9; font-size: 0.9rem; }
+  header .settings-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  header .settings-btn svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+  }
+  header .settings-btn:hover {
+    background: rgba(255,255,255,0.1);
+  }
   main { padding: 16px; max-width: 500px; margin: 0 auto; }
   .card {
     background: white;
@@ -42,7 +69,7 @@
     margin-bottom: 12px;
     background: white;
   }
-  button {
+  main > button {
     width: 100%;
     padding: 14px;
     background: #0B5E6F;
@@ -54,7 +81,7 @@
     cursor: pointer;
     margin-bottom: 12px;
   }
-  button:active { background: #084656; }
+  main > button:active { background: #084656; }
   .result { font-size: 1.25rem; font-weight: 700; color: #0B5E6F; margin: 8px 0; }
   .muted { color: #6b7280; font-size: 0.9rem; margin: 4px 0; }
   .progress-bg {
@@ -92,13 +119,136 @@
     line-height: 1.5;
   }
   .autonomie { color: #2e7d32; font-weight: 600; }
+
+  /* Modal styles */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    animation: popIn 0.2s ease-out;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .modal-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+  .modal .close-btn {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: #6b7280;
+    cursor: pointer;
+  }
+  .modal .close-btn:hover { background: #f3f4f6; color: #b3261e; }
+  .modal-body { padding: 16px 20px 20px; }
+  #modal-equipements-list { margin-bottom: 16px; }
+  .equipment-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 28px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .equipment-item:last-child { border-bottom: none; }
+  .equipment-name {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .equipment-debit {
+    font-size: 0.85rem;
+    color: #6b7280;
+    white-space: nowrap;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .equipment-delete {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    color: #dc3545;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .equipment-delete:hover { background: #fee2e2; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .form-row input { margin-bottom: 0; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions button {
+    flex: 1;
+    width: auto;
+    margin: 0;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: #0B5E6F;
+    color: white;
+  }
+  .modal-actions button:hover { filter: brightness(0.95); }
+  .modal-actions .btn-secondary { background: #6b7280; }
+  .empty-state { color: #6b7280; font-size: 0.9rem; margin: 0; padding: 8px 0; }
 </style>
 </head>
+
 <body>
 
 <header>
   <h1>🫗 Gaz Restant</h1>
   <p>Calculez le gaz restant dans votre bouteille</p>
+  <button class="settings-btn" onclick="ouvrirModalParametres()" aria-label="Paramètres d'équipement" title="Paramètres d'équipement">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+    </svg>
+  </button>
 </header>
 
 <main>
@@ -133,7 +283,7 @@
     <div class="progress-bar" id="progress"></div>
   </div>
 
-  <div class="result autonomie" id="resAuto"></div>
+  <div class="result" id="resAuto"></div>
 </main>
 
 <footer>
@@ -141,6 +291,31 @@
   Valeurs standards françaises (Butagaz, Antargaz, Primagaz, Vitogaz…).<br>
   Peut varier légèrement selon la marque et le modèle.
 </footer>
+
+<!-- Paramètres d'équipement modal -->
+<div class="modal-overlay" id="modalParametres" onclick="if (event.target === this) fermerModalParametres()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitre">
+    <div class="modal-header">
+      <h2 id="modalTitre">Paramètres d'équipement</h2>
+      <button type="button" class="close-btn" onclick="fermerModalParametres()" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="modal-equipements-list">
+        <!-- La liste des équipements est générée en JavaScript -->
+      </div>
+      <form onsubmit="ajouterEquipementDepuisModal(event)">
+        <div class="form-row">
+          <input type="text" id="new-equip-name" placeholder="Nom de l'équipement" autocomplete="off" required>
+          <input type="number" id="new-equip-debit" step="0.001" min="0.001" placeholder="Débit (kg/h)" autocomplete="off" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="fermerModalParametres()">Annuler</button>
+          <button type="submit">Ajouter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 
 <script>
 const BOTTLES = {
@@ -151,6 +326,124 @@ const BOTTLES = {
   butanecube: { name: "Butane Cube", vide: 7.0, gaz: 6.0 },
   propanecube: { name: "Propane Cube", vide: 7.7, gaz: 5.0 }
 };
+
+const DEFAULT_EQUIPEMENTS = [
+  { name: "Plaque gaz", debit: 0.3 },
+  { name: "Four pizza Grillmeister XL", debit: 0.582 }
+];
+
+function chargerEquipementsDepuisStockage() {
+  try {
+    const stockes = JSON.parse(localStorage.getItem("gaz-restant-equipements"));
+    if (Array.isArray(stockes) && stockes.every(eq =>
+      eq && typeof eq.name === "string" && typeof eq.debit === "number" && eq.debit > 0)) {
+      return stockes;
+    }
+  } catch (e) {
+    // stockage corrompu : on repart sur les valeurs par défaut
+  }
+  return DEFAULT_EQUIPEMENTS.map(eq => ({ ...eq }));
+}
+
+let equipements = chargerEquipementsDepuisStockage();
+
+function echapperHtml(texte) {
+  return String(texte)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function chargerEquipements() {
+  equipements = chargerEquipementsDepuisStockage();
+  afficherEquipementsModal();
+}
+
+function sauvegarderEquipements() {
+  try {
+    localStorage.setItem("gaz-restant-equipements", JSON.stringify(equipements));
+  } catch (e) {
+    // localStorage indisponible : la configuration reste en mémoire
+  }
+  afficherEquipementsModal();
+  const poids = parseFloat(document.getElementById("poids").value);
+  if (poids > 0) calculer();
+}
+
+function ouvrirModalParametres() {
+  afficherEquipementsModal();
+  document.getElementById("modalParametres").classList.add("active");
+  document.body.style.overflow = "hidden";
+  document.getElementById("new-equip-name").value = "";
+  document.getElementById("new-equip-debit").value = "";
+  setTimeout(() => document.getElementById("new-equip-name").focus(), 50);
+}
+
+function fermerModalParametres() {
+  document.getElementById("modalParametres").classList.remove("active");
+  document.body.style.overflow = "";
+  const bouton = document.querySelector(".settings-btn");
+  if (bouton) bouton.focus();
+}
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && document.getElementById("modalParametres").classList.contains("active")) {
+    fermerModalParametres();
+  }
+});
+
+function afficherEquipementsModal() {
+  const container = document.getElementById("modal-equipements-list");
+  if (!container) return;
+
+  if (equipements.length === 0) {
+    container.innerHTML = `<p class="empty-state">Aucun équipement configuré. Ajoutez-en un ci-dessous.</p>`;
+    return;
+  }
+
+  let html = "";
+  equipements.forEach((eq, i) => {
+    const nom = echapperHtml(eq.name);
+    html += `<div class="equipment-item">
+      <span class="equipment-name" title="${nom}">${nom}</span>
+      <span class="equipment-debit">${eq.debit.toFixed(3)} kg/h</span>
+      <button type="button" class="equipment-delete" onclick="supprimerEquipement(${i})" aria-label="Supprimer ${nom}">&times;</button>
+    </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function supprimerEquipement(index) {
+  equipements.splice(index, 1);
+  sauvegarderEquipements();
+}
+
+function ajouterEquipementDepuisModal(event) {
+  if (event) event.preventDefault();
+  const nameInput = document.getElementById("new-equip-name");
+  const debitInput = document.getElementById("new-equip-debit");
+
+  const name = nameInput.value.trim();
+  const debit = parseFloat(debitInput.value);
+
+  if (!name) {
+    nameInput.focus();
+    return;
+  }
+  if (isNaN(debit) || debit <= 0) {
+    debitInput.focus();
+    return;
+  }
+
+  equipements.push({ name, debit });
+  sauvegarderEquipements();
+  nameInput.value = "";
+  debitInput.value = "";
+  nameInput.focus();
+}
 
 function calculer() {
   const sel = document.getElementById("bottle");
@@ -182,9 +475,7 @@ function calculer() {
   const restant = clamped - b.vide;
   const pct = (restant / b.gaz) * 100;
   const conso = b.gaz - restant;
-  const autonomiePlageGaz = restant / 0.3;        // plaque de gaz classique (~0.3 kg/h)
-  const autonomieFourPizza = restant / 0.582;      // four à pizza Grillmeister XL (~0.582 kg/h)
- 
+
   document.getElementById("resGaz").textContent = "Gaz restant : " + restant.toFixed(2) + " kg";
   document.getElementById("resPct").textContent = "Remplissage : " + pct.toFixed(1) + " %";
   document.getElementById("resConso").textContent = "Gaz consommé : " + conso.toFixed(2) + " kg";
@@ -192,7 +483,15 @@ function calculer() {
 
   const resAuto = document.getElementById("resAuto");
   resAuto.style.display = "block";
-  resAuto.innerHTML = "Plaque gaz : ~" + Math.round(autonomiePlageGaz) + " h<br/>Four pizza Grillmeister XL : ~" + Math.round(autonomieFourPizza) + " h";
+
+  // Calculer l'autonomie pour chaque équipement configuré
+  let lignes = "";
+  equipements.forEach(eq => {
+    const autonomie = restant / eq.debit;
+    lignes += `${echapperHtml(eq.name)} : ~${Math.round(autonomie)} h<br/>`;
+  });
+
+  resAuto.innerHTML = lignes || "Aucun équipement configuré";
 
   info.innerHTML = "<b>" + b.name + "</b><br>À vide : " + b.vide.toFixed(1) + " kg &nbsp;|&nbsp; Gaz : " + b.gaz.toFixed(1) + " kg &nbsp;|&nbsp; Plein : " + plein.toFixed(1) + " kg";
 }
@@ -205,6 +504,9 @@ function clearRes() {
   document.getElementById("resAuto").style.display = "none";
   document.getElementById("info").innerHTML = "";
 }
+
+// Initialiser au chargement
+document.addEventListener("DOMContentLoaded", chargerEquipements);
 
 document.getElementById("poids").addEventListener("input", calculer);
 document.getElementById("bottle").addEventListener("change", calculer);
